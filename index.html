@@ -46,8 +46,11 @@
   <div id="loginScreen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-smcNavyDark via-smcNavy to-slate-900 p-4">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 border-t-4 border-smcGold">
       <div class="text-center mb-6">
-        <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-smcNavy text-smcGold mb-3 shadow">
-          <i class="fa-solid fa-drum text-2xl"></i>
+        <div class="flex items-center justify-center gap-4 mb-3">
+          <img id="loginLogoLeft" alt="Logo STAIDHI"
+            class="w-16 h-16 rounded-full bg-white p-1 border border-slate-200 object-contain shadow" />
+          <img id="loginLogoRight" alt="Logo SMC"
+            class="w-16 h-16 rounded-full bg-white p-1 border border-slate-200 object-contain shadow" />
         </div>
         <h1 class="text-2xl font-extrabold text-smcNavy">SMC & DRASANDHI 2026</h1>
         <p class="text-sm text-slate-500 mt-1">Sistem Data Kaos & Pembayaran</p>
@@ -79,7 +82,10 @@
     <header class="bg-smcNavy text-white shadow-lg sticky top-0 z-30 border-b-2 border-smcGold no-print">
       <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-full bg-smcGold text-smcNavy flex items-center justify-center font-black">SMC</div>
+          <div class="flex items-center gap-1.5 bg-white/95 px-2 py-1 rounded-xl shadow">
+            <img id="headerLogoLeft" alt="Logo STAIDHI" class="w-8 h-8 object-contain" />
+            <img id="headerLogoRight" alt="Logo SMC" class="w-8 h-8 object-contain" />
+          </div>
           <div>
             <h1 class="font-bold text-lg leading-tight">DATA KAOS SMC & DRASANDHI 2026</h1>
             <p class="text-xs text-blue-200">STAI Darul Hikmah • Burneh, Bangkalan</p>
@@ -219,6 +225,9 @@
               <i class="fa-solid fa-image mr-1 text-smcNavy"></i> Upload Logo Kanan (SMC)
               <input type="file" accept="image/*" class="hidden" onchange="uploadLogo(event, 'right')" />
             </label>
+            <button type="button" onclick="resetLogos()" class="px-3 py-1.5 text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 rounded-lg hover:bg-amber-100">
+              Reset Logo
+            </button>
             <select id="reportFilterDivisi" onchange="renderReport()"
               class="px-3 py-1.5 border rounded-lg text-xs font-semibold">
               <option value="ALL">Semua Divisi</option>
@@ -236,7 +245,7 @@
         <div id="reportPaper" class="bg-white rounded-xl shadow-lg p-8 md:p-12 max-w-4xl mx-auto border border-slate-200">
           <!-- KOP SURAT -->
           <div class="flex items-center justify-between gap-4 border-b-4 border-double border-smcNavy pb-4 mb-6">
-            <img id="logoLeftImg" src="https://drive.google.com/thumbnail?id=1M5rta1rLt7eahtX3nv7BKYP8F2qnFx9z&sz=w1000" onerror="this.style.visibility='hidden'" alt="Logo STAIDHI"
+            <img id="logoLeftImg" alt="Logo STAIDHI"
               class="w-20 h-20 object-contain shrink-0" />
             <div class="text-center flex-1">
               <h2 class="text-lg md:text-xl font-extrabold text-smcNavy tracking-wide leading-tight">
@@ -252,7 +261,7 @@
                 Contact Person: 081555650098 (Ghofur), 087852466075 (Khoirul), 08565565794 (Rosy)
               </p>
             </div>
-            <img id="logoRightImg" src="https://drive.google.com/thumbnail?id=1qf4YDzcSptfkNAWxFNSsJ1MGaFOK6CCG&sz=w1000" onerror="this.style.visibility='hidden'" alt="Logo SMC"
+            <img id="logoRightImg" alt="Logo SMC"
               class="w-20 h-20 object-contain shrink-0" />
           </div>
 
@@ -383,8 +392,22 @@
     const STORAGE_KEY = 'smc_drasandhi_2026_data';
     const LOGO_LEFT_KEY = 'smc_logo_left';
     const LOGO_RIGHT_KEY = 'smc_logo_right';
-    const DEFAULT_LOGO_LEFT = 'https://drive.google.com/thumbnail?id=1M5rta1rLt7eahtX3nv7BKYP8F2qnFx9z&sz=w1000';
-    const DEFAULT_LOGO_RIGHT = 'https://drive.google.com/thumbnail?id=1qf4YDzcSptfkNAWxFNSsJ1MGaFOK6CCG&sz=w1000';
+    const DRIVE_ID_LEFT = '1M5rta1rLt7eahtX3nv7BKYP8F2qnFx9z';
+    const DRIVE_ID_RIGHT = '1qf4YDzcSptfkNAWxFNSsJ1MGaFOK6CCG';
+    const LOGO_CANDIDATES_LEFT = [
+      `https://drive.google.com/thumbnail?id=${DRIVE_ID_LEFT}&sz=w1000`,
+      `https://drive.usercontent.google.com/download?id=${DRIVE_ID_LEFT}&export=view`,
+      '9368.jpg',
+      'logo-staidhi.jpg',
+      'logo-staidhi.png'
+    ];
+    const LOGO_CANDIDATES_RIGHT = [
+      `https://drive.google.com/thumbnail?id=${DRIVE_ID_RIGHT}&sz=w1000`,
+      `https://drive.usercontent.google.com/download?id=${DRIVE_ID_RIGHT}&export=view`,
+      '210145.jpg',
+      'logo-smc.jpg',
+      'logo-smc.png'
+    ];
     const HARGA_PENDEK = 85000;
     const HARGA_PANJANG = 95000;
 
@@ -414,7 +437,52 @@
       return (item.payments || []).reduce((s, p) => s + Number(p.nominal || 0), 0);
     }
 
+    function getLogoSources(side) {
+      const saved = localStorage.getItem(side === 'left' ? LOGO_LEFT_KEY : LOGO_RIGHT_KEY);
+      const candidates = side === 'left' ? LOGO_CANDIDATES_LEFT : LOGO_CANDIDATES_RIGHT;
+      return saved ? [saved, ...candidates] : candidates;
+    }
+
+    function applyLogoToElement(imgEl, side) {
+      if (!imgEl) return;
+      const sources = getLogoSources(side);
+      let idx = 0;
+      imgEl.style.visibility = 'visible';
+      imgEl.onerror = () => {
+        idx += 1;
+        if (idx < sources.length) {
+          imgEl.src = sources[idx];
+        } else {
+          imgEl.style.visibility = 'hidden';
+        }
+      };
+      imgEl.src = sources[0];
+    }
+
+    function loadLogos() {
+      ['loginLogoLeft', 'headerLogoLeft', 'logoLeftImg'].forEach(id => applyLogoToElement(document.getElementById(id), 'left'));
+      ['loginLogoRight', 'headerLogoRight', 'logoRightImg'].forEach(id => applyLogoToElement(document.getElementById(id), 'right'));
+    }
+
+    function uploadLogo(e, side) {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        localStorage.setItem(side === 'left' ? LOGO_LEFT_KEY : LOGO_RIGHT_KEY, ev.target.result);
+        loadLogos();
+      };
+      r.readAsDataURL(f);
+    }
+
+    function resetLogos() {
+      localStorage.removeItem(LOGO_LEFT_KEY);
+      localStorage.removeItem(LOGO_RIGHT_KEY);
+      loadLogos();
+    }
+
     // ===== LOGIN =====
+    loadLogos();
     document.getElementById('togglePwd').onclick = () => {
       const i = document.getElementById('loginPassword');
       i.type = i.type === 'password' ? 'text' : 'password';
@@ -734,19 +802,19 @@
       const paid = totalPaid(d);
       const sisa = Math.max(0, d.harga - paid);
       const lunas = sisa === 0;
-      const logoL = localStorage.getItem(LOGO_LEFT_KEY) || DEFAULT_LOGO_LEFT;
-      const logoR = localStorage.getItem(LOGO_RIGHT_KEY) || DEFAULT_LOGO_RIGHT;
+      const srcL = getLogoSources('left')[0];
+      const srcR = getLogoSources('right')[0];
 
       document.getElementById('printArea').innerHTML = `
         <div class="p-8 max-w-2xl mx-auto border-2 border-slate-800 bg-white text-black font-sans">
           <div class="flex items-center justify-between border-b-2 border-black pb-3 mb-4">
-            <img src="${logoL}" onerror="this.style.visibility='hidden'" class="w-16 h-16 object-contain" />
+            <img id="receiptLogoLeft" alt="Logo STAIDHI" class="w-16 h-16 object-contain" />
             <div class="text-center flex-1">
               <div class="font-extrabold text-base">STAIDHI MARCHING COMPETITION 2026</div>
               <div class="text-xs font-bold">STAI DARUL HIKMAH • BURNEH, BANGKALAN</div>
               <div class="text-[11px] mt-0.5 font-semibold">BUKTI PEMBAYARAN KAOS</div>
             </div>
-            <img src="${logoR}" onerror="this.style.visibility='hidden'" class="w-16 h-16 object-contain" />
+            <img id="receiptLogoRight" alt="Logo SMC" class="w-16 h-16 object-contain" />
           </div>
           <table class="w-full text-sm mb-4">
             <tr><td class="py-1 w-40">Nama Peserta</td><td>: <b>${d.nama}</b></td></tr>
@@ -768,27 +836,12 @@
           </div>
         </div>
       `;
+      applyLogoToElement(document.getElementById('receiptLogoLeft'), 'left');
+      applyLogoToElement(document.getElementById('receiptLogoRight'), 'right');
       printSection('printArea', true);
     }
 
     // ===== LAPORAN =====
-    function uploadLogo(e, side) {
-      const f = e.target.files[0];
-      if (!f) return;
-      const r = new FileReader();
-      r.onload = (ev) => {
-        localStorage.setItem(side === 'left' ? LOGO_LEFT_KEY : LOGO_RIGHT_KEY, ev.target.result);
-        loadLogos();
-      };
-      r.readAsDataURL(f);
-    }
-    function loadLogos() {
-      const l = localStorage.getItem(LOGO_LEFT_KEY) || DEFAULT_LOGO_LEFT;
-      const r = localStorage.getItem(LOGO_RIGHT_KEY) || DEFAULT_LOGO_RIGHT;
-      if (l) { const el = document.getElementById('logoLeftImg'); el.src = l; el.style.visibility = 'visible'; }
-      if (r) { const el = document.getElementById('logoRightImg'); el.src = r; el.style.visibility = 'visible'; }
-    }
-
     function renderReport() {
       const filterDiv = document.getElementById('reportFilterDivisi').value;
       const list = filterDiv === 'ALL' ? data : data.filter(d => d.divisi === filterDiv);
@@ -866,6 +919,8 @@
       const pa = document.getElementById('printArea');
       if (!alreadyInPrintArea) {
         pa.innerHTML = document.getElementById(id).outerHTML;
+        applyLogoToElement(pa.querySelector('#logoLeftImg'), 'left');
+        applyLogoToElement(pa.querySelector('#logoRightImg'), 'right');
       }
       pa.classList.remove('hidden');
       window.print();
