@@ -395,15 +395,17 @@
     const DRIVE_ID_LEFT = '1M5rta1rLt7eahtX3nv7BKYP8F2qnFx9z';
     const DRIVE_ID_RIGHT = '1qf4YDzcSptfkNAWxFNSsJ1MGaFOK6CCG';
     const LOGO_CANDIDATES_LEFT = [
+      `https://lh3.googleusercontent.com/d/${DRIVE_ID_LEFT}=w1000`,
       `https://drive.google.com/thumbnail?id=${DRIVE_ID_LEFT}&sz=w1000`,
-      `https://drive.usercontent.google.com/download?id=${DRIVE_ID_LEFT}&export=view`,
+      `https://drive.google.com/uc?export=view&id=${DRIVE_ID_LEFT}`,
       '9368.jpg',
       'logo-staidhi.jpg',
       'logo-staidhi.png'
     ];
     const LOGO_CANDIDATES_RIGHT = [
+      `https://lh3.googleusercontent.com/d/${DRIVE_ID_RIGHT}=w1000`,
       `https://drive.google.com/thumbnail?id=${DRIVE_ID_RIGHT}&sz=w1000`,
-      `https://drive.usercontent.google.com/download?id=${DRIVE_ID_RIGHT}&export=view`,
+      `https://drive.google.com/uc?export=view&id=${DRIVE_ID_RIGHT}`,
       '210145.jpg',
       'logo-smc.jpg',
       'logo-smc.png'
@@ -447,6 +449,7 @@
       if (!imgEl) return;
       const sources = getLogoSources(side);
       let idx = 0;
+      imgEl.referrerPolicy = 'no-referrer';
       imgEl.style.visibility = 'visible';
       imgEl.onerror = () => {
         idx += 1;
@@ -802,8 +805,6 @@
       const paid = totalPaid(d);
       const sisa = Math.max(0, d.harga - paid);
       const lunas = sisa === 0;
-      const srcL = getLogoSources('left')[0];
-      const srcR = getLogoSources('right')[0];
 
       document.getElementById('printArea').innerHTML = `
         <div class="p-8 max-w-2xl mx-auto border-2 border-slate-800 bg-white text-black font-sans">
