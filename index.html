@@ -236,7 +236,7 @@
         <div id="reportPaper" class="bg-white rounded-xl shadow-lg p-8 md:p-12 max-w-4xl mx-auto border border-slate-200">
           <!-- KOP SURAT -->
           <div class="flex items-center justify-between gap-4 border-b-4 border-double border-smcNavy pb-4 mb-6">
-            <img id="logoLeftImg" src="9368.jpg" onerror="this.style.visibility='hidden'" alt="Logo STAIDHI"
+            <img id="logoLeftImg" src="https://drive.google.com/thumbnail?id=1M5rta1rLt7eahtX3nv7BKYP8F2qnFx9z&sz=w1000" onerror="this.style.visibility='hidden'" alt="Logo STAIDHI"
               class="w-20 h-20 object-contain shrink-0" />
             <div class="text-center flex-1">
               <h2 class="text-lg md:text-xl font-extrabold text-smcNavy tracking-wide leading-tight">
@@ -252,7 +252,7 @@
                 Contact Person: 081555650098 (Ghofur), 087852466075 (Khoirul), 08565565794 (Rosy)
               </p>
             </div>
-            <img id="logoRightImg" src="210145.jpg" onerror="this.style.visibility='hidden'" alt="Logo SMC"
+            <img id="logoRightImg" src="https://drive.google.com/thumbnail?id=1qf4YDzcSptfkNAWxFNSsJ1MGaFOK6CCG&sz=w1000" onerror="this.style.visibility='hidden'" alt="Logo SMC"
               class="w-20 h-20 object-contain shrink-0" />
           </div>
 
@@ -383,6 +383,8 @@
     const STORAGE_KEY = 'smc_drasandhi_2026_data';
     const LOGO_LEFT_KEY = 'smc_logo_left';
     const LOGO_RIGHT_KEY = 'smc_logo_right';
+    const DEFAULT_LOGO_LEFT = 'https://drive.google.com/thumbnail?id=1M5rta1rLt7eahtX3nv7BKYP8F2qnFx9z&sz=w1000';
+    const DEFAULT_LOGO_RIGHT = 'https://drive.google.com/thumbnail?id=1qf4YDzcSptfkNAWxFNSsJ1MGaFOK6CCG&sz=w1000';
     const HARGA_PENDEK = 85000;
     const HARGA_PANJANG = 95000;
 
@@ -732,8 +734,8 @@
       const paid = totalPaid(d);
       const sisa = Math.max(0, d.harga - paid);
       const lunas = sisa === 0;
-      const logoL = localStorage.getItem(LOGO_LEFT_KEY) || '9368.jpg';
-      const logoR = localStorage.getItem(LOGO_RIGHT_KEY) || '210145.jpg';
+      const logoL = localStorage.getItem(LOGO_LEFT_KEY) || DEFAULT_LOGO_LEFT;
+      const logoR = localStorage.getItem(LOGO_RIGHT_KEY) || DEFAULT_LOGO_RIGHT;
 
       document.getElementById('printArea').innerHTML = `
         <div class="p-8 max-w-2xl mx-auto border-2 border-slate-800 bg-white text-black font-sans">
@@ -781,8 +783,8 @@
       r.readAsDataURL(f);
     }
     function loadLogos() {
-      const l = localStorage.getItem(LOGO_LEFT_KEY);
-      const r = localStorage.getItem(LOGO_RIGHT_KEY);
+      const l = localStorage.getItem(LOGO_LEFT_KEY) || DEFAULT_LOGO_LEFT;
+      const r = localStorage.getItem(LOGO_RIGHT_KEY) || DEFAULT_LOGO_RIGHT;
       if (l) { const el = document.getElementById('logoLeftImg'); el.src = l; el.style.visibility = 'visible'; }
       if (r) { const el = document.getElementById('logoRightImg'); el.src = r; el.style.visibility = 'visible'; }
     }
