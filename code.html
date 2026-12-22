@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMC 2026 - Data Kaos & Pembayaran</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/js/all.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            smcNavy: '#0B3C73',
+            smcNavyDark: '#07274C',
+            smcGold: '#D4AF37',
+            smcRed: '#B91C1C',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white !important;
+        color: black !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen">
+
+  <!-- ================= LOGIN SCREEN ================= -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-smcNavyDark via-smcNavy to-slate-900 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 border-t-4 border-smcGold">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-smcNavy text-smcGold mb-3 shadow">
+          <i class="fa-solid fa-drum text-2xl"></i>
+        </div>
+        <h1 class="text-2xl font-extrabold text-smcNavy">SMC & DRASANDHI 2026</h1>
+        <p class="text-sm text-slate-500 mt-1">Sistem Data Kaos & Pembayaran</p>
+      </div>
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1">Password Akses</label>
+          <div class="relative">
+            <input type="password" id="loginPassword" placeholder="Masukkan password..." required
+              class="w-full px-4 py-2.5 pr-10 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-smcNavy" />
+            <button type="button" id="togglePwd" class="absolute right-3 top-2.5 text-slate-400 hover:text-smcNavy">
+              <i class="fa-solid fa-eye"></i>
+            </button>
+          </div>
+          <p id="loginError" class="text-xs text-smcRed mt-1 hidden">Password salah! Silakan coba lagi.</p>
+        </div>
+        <button type="submit"
+          class="w-full bg-smcNavy hover:bg-smcNavyDark text-white font-bold py-2.5 rounded-lg transition shadow-md">
+          Masuk Dashboard
+        </button>
+      </form>
+      <p class="text-xs text-center text-slate-400 mt-6">STAIDHI Marching Competition 2026</p>
+    </div>
+  </div>
+
+  <!-- ================= MAIN APP ================= -->
+  <div id="mainApp" class="hidden min-h-screen flex flex-col">
+    <!-- Top Navbar -->
+    <header class="bg-smcNavy text-white shadow-lg sticky top-0 z-30 border-b-2 border-smcGold no-print">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-smcGold text-smcNavy flex items-center justify-center font-black">SMC</div>
+          <div>
+            <h1 class="font-bold text-lg leading-tight">DATA KAOS SMC & DRASANDHI 2026</h1>
+            <p class="text-xs text-blue-200">STAI Darul Hikmah • Burneh, Bangkalan</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="exportJSON()" class="text-xs bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg transition">
+            <i class="fa-solid fa-download mr-1"></i> Backup JSON
+          </button>
+          <button onclick="logout()" class="text-xs bg-smcRed hover:bg-red-800 px-3 py-1.5 rounded-lg font-semibold transition">
+            <i class="fa-solid fa-right-from-bracket mr-1"></i> Keluar
+          </button>
+        </div>
+      </div>
+
+      <!-- 3 Main Navigation Menus -->
+      <nav class="bg-smcNavyDark/60 border-t border-white/10">
+        <div class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto">
+          <button onclick="switchTab('database')" id="tabBtn-database"
+            class="tab-btn px-5 py-3 text-sm font-semibold border-b-2 border-smcGold text-smcGold flex items-center gap-2 whitespace-nowrap">
+            <i class="fa-solid fa-database"></i> 1. Database
+          </button>
+          <button onclick="switchTab('pembayaran')" id="tabBtn-pembayaran"
+            class="tab-btn px-5 py-3 text-sm font-semibold border-b-2 border-transparent text-blue-100 hover:text-white flex items-center gap-2 whitespace-nowrap">
+            <i class="fa-solid fa-money-bill-wave"></i> 2. Input Pembayaran
+          </button>
+          <button onclick="switchTab('laporan')" id="tabBtn-laporan"
+            class="tab-btn px-5 py-3 text-sm font-semibold border-b-2 border-transparent text-blue-100 hover:text-white flex items-center gap-2 whitespace-nowrap">
+            <i class="fa-solid fa-file-pdf"></i> 3. Laporan Resmi
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <main class="max-w-7xl mx-auto w-full p-4 flex-1">
+
+      <!-- ============ TAB 1: DATABASE ============ -->
+      <section id="tab-database" class="space-y-4">
+        <div class="bg-white rounded-xl shadow p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-smcNavy">Database Pemesan Kaos</h2>
+            <p class="text-xs text-slate-500">Kelola data Drasandhi (Dewasa), Drasandhi JR (Junior), dan SMC Santri Putra (Kamar).</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="downloadTemplateExcel()" class="px-3 py-2 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg hover:bg-emerald-100">
+              <i class="fa-solid fa-file-excel mr-1"></i> Template Excel
+            </button>
+            <label class="px-3 py-2 text-xs font-semibold bg-smcGold text-smcNavy rounded-lg hover:bg-yellow-500 cursor-pointer">
+              <i class="fa-solid fa-file-import mr-1"></i> Impor Excel
+              <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="importExcel(event)" />
+            </label>
+            <button onclick="openMemberModal()" class="px-3 py-2 text-xs font-semibold bg-smcNavy text-white rounded-lg hover:bg-smcNavyDark">
+              <i class="fa-solid fa-plus mr-1"></i> Tambah Data
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="bg-white rounded-xl shadow p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
+          <input type="text" id="dbSearch" oninput="renderDatabase()" placeholder="Cari nama / seksi / kamar..."
+            class="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-smcNavy focus:outline-none" />
+          <select id="dbFilterDivisi" onchange="renderDatabase()"
+            class="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-smcNavy focus:outline-none">
+            <option value="">Semua Divisi</option>
+            <option value="DRASANDHI DEWASA">DRASANDHI 2026 (Dewasa)</option>
+            <option value="DRASANDHI JUNIOR">DRASANDHI JR 2026 (Junior)</option>
+            <option value="SMC SANTRI PUTRA">SMC Santri Putra (Kamar)</option>
+          </select>
+          <select id="dbFilterTipe" onchange="renderDatabase()"
+            class="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-smcNavy focus:outline-none">
+            <option value="">Semua Model Lengan</option>
+            <option value="Pendek">Lengan Pendek (Rp85.000)</option>
+            <option value="Panjang">Lengan Panjang (Rp95.000)</option>
+          </select>
+          <select id="dbFilterStatus" onchange="renderDatabase()"
+            class="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-smcNavy focus:outline-none">
+            <option value="">Semua Status Bayar</option>
+            <option value="LUNAS">LUNAS</option>
+            <option value="BELUM">BELUM LUNAS / DP</option>
+          </select>
+        </div>
+
+        <!-- Table -->
+        <div class="bg-white rounded-xl shadow overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-smcNavy text-white text-xs uppercase">
+                <tr>
+                  <th class="px-4 py-3">No</th>
+                  <th class="px-4 py-3">Nama</th>
+                  <th class="px-4 py-3">Divisi & Seksi/Kamar</th>
+                  <th class="px-4 py-3">Model & Ukuran</th>
+                  <th class="px-4 py-3 text-right">Harga</th>
+                  <th class="px-4 py-3 text-right">Dibayar</th>
+                  <th class="px-4 py-3 text-center">Status</th>
+                  <th class="px-4 py-3 text-center">Ambil</th>
+                  <th class="px-4 py-3 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="dbTableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 2: INPUT PEMBAYARAN ============ -->
+      <section id="tab-pembayaran" class="hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- Left: Search & Pick -->
+          <div class="bg-white rounded-xl shadow p-4 lg:col-span-1 space-y-3">
+            <h2 class="text-base font-bold text-smcNavy">Pilih Anggota</h2>
+            <input type="text" id="paySearch" oninput="renderPayList()" placeholder="Ketik nama anggota..."
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-smcNavy focus:outline-none" />
+            <div id="payList" class="max-h-[420px] overflow-y-auto divide-y divide-slate-100 border rounded-lg"></div>
+          </div>
+
+          <!-- Right: Payment Detail -->
+          <div class="bg-white rounded-xl shadow p-5 lg:col-span-2" id="payDetailCard">
+            <div class="text-center py-16 text-slate-400">
+              <i class="fa-solid fa-hand-pointer text-4xl mb-2"></i>
+              <p class="text-sm">Pilih anggota di sebelah kiri untuk input pembayaran atau cetak bukti PDF.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 3: LAPORAN RESMI ============ -->
+      <section id="tab-laporan" class="hidden space-y-4">
+        <!-- Toolbar (No Print) -->
+        <div class="bg-white rounded-xl shadow p-4 flex flex-wrap items-center justify-between gap-3 no-print">
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="px-3 py-1.5 text-xs font-semibold bg-slate-100 border rounded-lg hover:bg-slate-200 cursor-pointer">
+              <i class="fa-solid fa-image mr-1 text-emerald-700"></i> Upload Logo Kiri (STAIDHI)
+              <input type="file" accept="image/*" class="hidden" onchange="uploadLogo(event, 'left')" />
+            </label>
+            <label class="px-3 py-1.5 text-xs font-semibold bg-slate-100 border rounded-lg hover:bg-slate-200 cursor-pointer">
+              <i class="fa-solid fa-image mr-1 text-smcNavy"></i> Upload Logo Kanan (SMC)
+              <input type="file" accept="image/*" class="hidden" onchange="uploadLogo(event, 'right')" />
+            </label>
+            <select id="reportFilterDivisi" onchange="renderReport()"
+              class="px-3 py-1.5 border rounded-lg text-xs font-semibold">
+              <option value="ALL">Semua Divisi</option>
+              <option value="DRASANDHI DEWASA">Drasandhi 2026 (Dewasa)</option>
+              <option value="DRASANDHI JUNIOR">Drasandhi JR 2026 (Junior)</option>
+              <option value="SMC SANTRI PUTRA">SMC Santri Putra (Kamar)</option>
+            </select>
+          </div>
+          <button onclick="printSection('reportPaper')" class="px-4 py-2 text-sm font-bold bg-smcNavy text-white rounded-lg hover:bg-smcNavyDark shadow">
+            <i class="fa-solid fa-print mr-1"></i> Cetak Laporan Resmi (PDF)
+          </button>
+        </div>
+
+        <!-- Official Letter Report Paper -->
+        <div id="reportPaper" class="bg-white rounded-xl shadow-lg p-8 md:p-12 max-w-4xl mx-auto border border-slate-200">
+          <!-- KOP SURAT -->
+          <div class="flex items-center justify-between gap-4 border-b-4 border-double border-smcNavy pb-4 mb-6">
+            <img id="logoLeftImg" src="9368.jpg" onerror="this.style.visibility='hidden'" alt="Logo STAIDHI"
+              class="w-20 h-20 object-contain shrink-0" />
+            <div class="text-center flex-1">
+              <h2 class="text-lg md:text-xl font-extrabold text-smcNavy tracking-wide leading-tight">
+                STAIDHI MARCHING COMPETITION 2026
+              </h2>
+              <h3 class="text-sm md:text-base font-bold text-slate-800">
+                SEKOLAH TINGGI AGAMA ISLAM DARUL HIKMAH
+              </h3>
+              <p class="text-xs text-slate-600 mt-1">
+                Alamat: Jl. Raya Langkap Burneh Bangkalan Madura, 69171
+              </p>
+              <p class="text-[11px] text-slate-600">
+                Contact Person: 081555650098 (Ghofur), 087852466075 (Khoirul), 08565565794 (Rosy)
+              </p>
+            </div>
+            <img id="logoRightImg" src="210145.jpg" onerror="this.style.visibility='hidden'" alt="Logo SMC"
+              class="w-20 h-20 object-contain shrink-0" />
+          </div>
+
+          <div class="text-center mb-6">
+            <h4 class="text-base font-bold underline text-smcNavy uppercase">Laporan Rekapitulasi Data Kaos & Keuangan</h4>
+            <p class="text-xs text-slate-500 mt-1" id="reportSubtitle">Periode: Tahun 2026</p>
+          </div>
+
+          <p class="text-sm text-slate-700 leading-relaxed mb-4">
+            Dengan hormat, bersama ini kami sampaikan laporan rekapitulasi pemesanan kaos berdasarkan divisi, model lengan (Pendek dan Panjang), ukuran, serta status pembayaran peserta secara ringkas sebagai berikut:
+          </p>
+
+          <!-- Matriks Ukuran Lengan Pendek & Panjang -->
+          <div id="reportTables" class="space-y-6"></div>
+
+          <!-- Ringkasan Keuangan -->
+          <div id="reportFinance" class="mt-6 grid grid-cols-3 gap-3 text-center"></div>
+
+          <p class="text-sm text-slate-700 leading-relaxed mt-6">
+            Demikian laporan resmi ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya. Atas perhatian dan kerja samanya kami sampaikan terima kasih.
+          </p>
+
+          <div class="mt-10 flex justify-end">
+            <div class="text-center w-56 text-sm">
+              <p id="reportDate">Bangkalan, -</p>
+              <p class="font-semibold mt-1">Panitia SMC 2026</p>
+              <div class="h-16"></div>
+              <p class="font-bold underline">( ................................ )</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Hidden Print Container -->
+  <div id="printArea" class="hidden"></div>
+
+  <!-- Modal Add/Edit Member -->
+  <div id="memberModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg p-6">
+      <div class="flex items-center justify-between border-b pb-3 mb-4">
+        <h3 id="modalTitle" class="font-bold text-lg text-smcNavy">Tambah Data Anggota</h3>
+        <button onclick="closeMemberModal()" class="text-slate-400 hover:text-smcRed"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+      <form id="memberForm" class="space-y-3 text-sm">
+        <input type="hidden" id="editId" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold mb-1">Nama Lengkap</label>
+            <input type="text" id="mNama" required class="w-full px-3 py-2 border rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Divisi</label>
+            <select id="mDivisi" required class="w-full px-3 py-2 border rounded-lg">
+              <option value="DRASANDHI DEWASA">DRASANDHI DEWASA</option>
+              <option value="DRASANDHI JUNIOR">DRASANDHI JUNIOR</option>
+              <option value="SMC SANTRI PUTRA">SMC SANTRI PUTRA</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold mb-1">Seksi Alat / Kamar</label>
+            <input type="text" id="mSub" placeholder="Mis: TROMPET 1 / AF.3" class="w-full px-3 py-2 border rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Keterangan</label>
+            <input type="text" id="mKet" placeholder="Catatan tambahan" class="w-full px-3 py-2 border rounded-lg" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block font-semibold mb-1">Model Lengan</label>
+            <select id="mTipe" onchange="autoPrice()" class="w-full px-3 py-2 border rounded-lg">
+              <option value="Pendek">Lengan Pendek</option>
+              <option value="Panjang">Lengan Panjang</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Ukuran</label>
+            <select id="mUkuran" class="w-full px-3 py-2 border rounded-lg">
+              <option value="S">S</option>
+              <option value="M">M</option>
+              <option value="L" selected>L</option>
+              <option value="XL">XL</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Jumlah (pcs)</label>
+            <input type="number" id="mQty" min="1" value="1" onchange="autoPrice()" class="w-full px-3 py-2 border rounded-lg" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold mb-1">Total Harga (Rp)</label>
+            <input type="number" id="mHarga" value="85000" required class="w-full px-3 py-2 border rounded-lg" />
+          </div>
+          <div class="flex items-end pb-2">
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="mAmbil" class="w-4 h-4 accent-smcNavy" />
+              <span class="font-semibold">Kaos Sudah Diambil (Done)</span>
+            </label>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t">
+          <button type="button" onclick="closeMemberModal()" class="px-4 py-2 rounded-lg border text-slate-600 hover:bg-slate-50">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-smcNavy text-white font-bold hover:bg-smcNavyDark">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Confirm Delete -->
+  <div id="deleteModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm p-6 text-center">
+      <i class="fa-solid fa-triangle-exclamation text-4xl text-smcRed mb-3"></i>
+      <h3 class="font-bold text-lg mb-1">Hapus Data?</h3>
+      <p id="deleteMsg" class="text-sm text-slate-500 mb-5"></p>
+      <div class="flex justify-center gap-3">
+        <button onclick="closeDeleteModal()" class="px-4 py-2 rounded-lg border text-sm">Batal</button>
+        <button id="confirmDeleteBtn" class="px-4 py-2 rounded-lg bg-smcRed text-white text-sm font-bold">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'smc_drasandhi_2026_data';
+    const LOGO_LEFT_KEY = 'smc_logo_left';
+    const LOGO_RIGHT_KEY = 'smc_logo_right';
+    const HARGA_PENDEK = 85000;
+    const HARGA_PANJANG = 95000;
+
+    // Seed Demo Data
+    const defaultData = [
+      { id: 1, nama: 'ABDUS', divisi: 'DRASANDHI DEWASA', sub: 'TROMPET 1', tipe: 'Panjang', ukuran: 'M', qty: 1, harga: 95000, ket: '', ambil: true, payments: [{ tgl: '2026-12-01', nominal: 95000, note: 'Lunas' }] },
+      { id: 2, nama: 'LUKMAN', divisi: 'DRASANDHI DEWASA', sub: 'TROMPET 1', tipe: 'Pendek', ukuran: 'L', qty: 1, harga: 85000, ket: '', ambil: true, payments: [{ tgl: '2026-12-02', nominal: 85000, note: 'Lunas' }] },
+      { id: 3, nama: 'ALPIN SMK', divisi: 'DRASANDHI DEWASA', sub: 'TROMPET 1', tipe: 'Panjang', ukuran: 'M', qty: 2, harga: 190000, ket: '2 pcs', ambil: false, payments: [{ tgl: '2026-12-03', nominal: 100000, note: 'DP' }] },
+      { id: 4, nama: 'RAHEL', divisi: 'DRASANDHI JUNIOR', sub: 'PIANIKA', tipe: 'Pendek', ukuran: 'L', qty: 1, harga: 85000, ket: '', ambil: true, payments: [{ tgl: '2026-12-04', nominal: 85000, note: 'Lunas' }] },
+      { id: 5, nama: 'RIZKI', divisi: 'DRASANDHI JUNIOR', sub: 'PIANIKA', tipe: 'Panjang', ukuran: 'L', qty: 1, harga: 95000, ket: '', ambil: false, payments: [{ tgl: '2026-12-05', nominal: 50000, note: 'DP' }] },
+      { id: 6, nama: 'SALMAN', divisi: 'DRASANDHI JUNIOR', sub: 'PIANIKA', tipe: 'Pendek', ukuran: 'S', qty: 1, harga: 85000, ket: '', ambil: false, payments: [{ tgl: '2026-12-06', nominal: 50000, note: 'DP' }, { tgl: '2026-12-10', nominal: 35000, note: 'Pelunasan' }] },
+      { id: 7, nama: 'ZAINUL', divisi: 'DRASANDHI JUNIOR', sub: 'BASS', tipe: 'Pendek', ukuran: 'XL', qty: 1, harga: 85000, ket: '', ambil: true, payments: [{ tgl: '2026-12-07', nominal: 85000, note: 'Lunas' }] },
+      { id: 8, nama: 'RAFAEL', divisi: 'SMC SANTRI PUTRA', sub: 'AF.3', tipe: 'Pendek', ukuran: 'L', qty: 1, harga: 85000, ket: '', ambil: true, payments: [{ tgl: '2026-12-08', nominal: 85000, note: 'Lunas' }] },
+      { id: 9, nama: 'DINOR', divisi: 'SMC SANTRI PUTRA', sub: 'AF.5', tipe: 'Panjang', ukuran: 'M', qty: 1, harga: 95000, ket: '', ambil: false, payments: [{ tgl: '2026-12-09', nominal: 50000, note: 'DP' }] },
+    ];
+
+    let data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultData;
+    let selectedPayId = null;
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+    function rp(n) {
+      return 'Rp' + Number(n || 0).toLocaleString('id-ID');
+    }
+    function totalPaid(item) {
+      return (item.payments || []).reduce((s, p) => s + Number(p.nominal || 0), 0);
+    }
+
+    // ===== LOGIN =====
+    document.getElementById('togglePwd').onclick = () => {
+      const i = document.getElementById('loginPassword');
+      i.type = i.type === 'password' ? 'text' : 'password';
+    };
+    document.getElementById('loginForm').onsubmit = (e) => {
+      e.preventDefault();
+      if (document.getElementById('loginPassword').value === 'radar234') {
+        localStorage.setItem('smc_logged_in', '1');
+        showApp();
+      } else {
+        document.getElementById('loginError').classList.remove('hidden');
+      }
+    };
+    function logout() {
+      localStorage.removeItem('smc_logged_in');
+      location.reload();
+    }
+    function showApp() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      loadLogos();
+      renderDatabase();
+      renderPayList();
+      renderReport();
+    }
+    if (localStorage.getItem('smc_logged_in') === '1') showApp();
+
+    // ===== TABS =====
+    function switchTab(tab) {
+      ['database', 'pembayaran', 'laporan'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tabBtn-' + t);
+        if (t === tab) {
+          btn.classList.add('border-smcGold', 'text-smcGold');
+          btn.classList.remove('border-transparent', 'text-blue-100');
+        } else {
+          btn.classList.remove('border-smcGold', 'text-smcGold');
+          btn.classList.add('border-transparent', 'text-blue-100');
+        }
+      });
+      if (tab === 'pembayaran') renderPayList();
+      if (tab === 'laporan') renderReport();
+    }
+
+    // ===== DATABASE =====
+    function renderDatabase() {
+      const q = document.getElementById('dbSearch').value.toLowerCase();
+      const fDiv = document.getElementById('dbFilterDivisi').value;
+      const fTipe = document.getElementById('dbFilterTipe').value;
+      const fSt = document.getElementById('dbFilterStatus').value;
+
+      const filtered = data.filter(d => {
+        const paid = totalPaid(d);
+        const lunas = paid >= d.harga;
+        if (fDiv && d.divisi !== fDiv) return false;
+        if (fTipe && d.tipe !== fTipe) return false;
+        if (fSt === 'LUNAS' && !lunas) return false;
+        if (fSt === 'BELUM' && lunas) return false;
+        return (d.nama + ' ' + d.sub + ' ' + d.divisi).toLowerCase().includes(q);
+      });
+
+      const tbody = document.getElementById('dbTableBody');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center py-8 text-slate-400">Tidak ada data ditemukan.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map((d, idx) => {
+        const paid = totalPaid(d);
+        const lunas = paid >= d.harga;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 text-slate-500">${idx + 1}</td>
+            <td class="px-4 py-3 font-bold text-smcNavy">${d.nama}</td>
+            <td class="px-4 py-3">
+              <div class="text-xs font-semibold">${d.divisi}</div>
+              <div class="text-xs text-slate-500">${d.sub || '-'}</div>
+            </td>
+            <td class="px-4 py-3">
+              <span class="px-2 py-0.5 rounded text-xs font-bold ${d.tipe === 'Panjang' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'}">
+                ${d.tipe} • ${d.ukuran} (${d.qty})
+              </span>
+            </td>
+            <td class="px-4 py-3 text-right font-medium">${rp(d.harga)}</td>
+            <td class="px-4 py-3 text-right font-semibold ${lunas ? 'text-emerald-700' : 'text-amber-700'}">${rp(paid)}</td>
+            <td class="px-4 py-3 text-center">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${lunas ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-smcRed'}">
+                ${lunas ? 'LUNAS' : 'BELUM'}
+              </span>
+            </td>
+            <td class="px-4 py-3 text-center">
+              <input type="checkbox" ${d.ambil ? 'checked' : ''} onchange="toggleAmbil(${d.id})" class="w-4 h-4 accent-smcNavy cursor-pointer" />
+            </td>
+            <td class="px-4 py-3 text-center whitespace-nowrap space-x-1">
+              <button onclick="openMemberModal(${d.id})" class="px-2 py-1 bg-amber-100 text-amber-800 rounded hover:bg-amber-200 text-xs" title="Edit">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+              <button onclick="confirmDelete(${d.id})" class="px-2 py-1 bg-red-100 text-smcRed rounded hover:bg-red-200 text-xs" title="Hapus">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function toggleAmbil(id) {
+      const item = data.find(d => d.id === id);
+      if (item) { item.ambil = !item.ambil; saveData(); }
+    }
+
+    function autoPrice() {
+      const tipe = document.getElementById('mTipe').value;
+      const qty = Number(document.getElementById('mQty').value || 1);
+      document.getElementById('mHarga').value = (tipe === 'Panjang' ? HARGA_PANJANG : HARGA_PENDEK) * qty;
+    }
+
+    function openMemberModal(id = null) {
+      const m = document.getElementById('memberModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      document.getElementById('memberForm').reset();
+      document.getElementById('editId').value = id || '';
+      if (id) {
+        const d = data.find(x => x.id === id);
+        document.getElementById('modalTitle').textContent = 'Update Data Anggota';
+        document.getElementById('mNama').value = d.nama;
+        document.getElementById('mDivisi').value = d.divisi;
+        document.getElementById('mSub').value = d.sub || '';
+        document.getElementById('mKet').value = d.ket || '';
+        document.getElementById('mTipe').value = d.tipe;
+        document.getElementById('mUkuran').value = d.ukuran;
+        document.getElementById('mQty').value = d.qty || 1;
+        document.getElementById('mHarga').value = d.harga;
+        document.getElementById('mAmbil').checked = !!d.ambil;
+      } else {
+        document.getElementById('modalTitle').textContent = 'Tambah Data Anggota';
+        autoPrice();
+      }
+    }
+    function closeMemberModal() {
+      const m = document.getElementById('memberModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    document.getElementById('memberForm').onsubmit = (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const payload = {
+        nama: document.getElementById('mNama').value.trim().toUpperCase(),
+        divisi: document.getElementById('mDivisi').value,
+        sub: document.getElementById('mSub').value.trim().toUpperCase(),
+        ket: document.getElementById('mKet').value.trim(),
+        tipe: document.getElementById('mTipe').value,
+        ukuran: document.getElementById('mUkuran').value,
+        qty: Number(document.getElementById('mQty').value || 1),
+        harga: Number(document.getElementById('mHarga').value || 0),
+        ambil: document.getElementById('mAmbil').checked,
+      };
+      if (id) {
+        const idx = data.findIndex(x => x.id === Number(id));
+        data[idx] = { ...data[idx], ...payload };
+      } else {
+        const newId = data.length ? Math.max(...data.map(x => x.id)) + 1 : 1;
+        data.push({ id: newId, ...payload, payments: [] });
+      }
+      saveData(); closeMemberModal(); renderDatabase(); renderPayList(); renderReport();
+    };
+
+    function confirmDelete(id) {
+      const d = data.find(x => x.id === id);
+      document.getElementById('deleteMsg').textContent = `Data "${d.nama}" akan dihapus permanen.`;
+      const m = document.getElementById('deleteModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      document.getElementById('confirmDeleteBtn').onclick = () => {
+        data = data.filter(x => x.id !== id);
+        if (selectedPayId === id) selectedPayId = null;
+        saveData(); closeDeleteModal(); renderDatabase(); renderPayList(); renderReport();
+      };
+    }
+    function closeDeleteModal() {
+      const m = document.getElementById('deleteModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    // Excel Template & Import
+    function downloadTemplateExcel() {
+      const ws = XLSX.utils.json_to_sheet([
+        { NAMA: 'CONTOH NAMA', DIVISI: 'DRASANDHI DEWASA', SUB: 'TROMPET 1', TIPE: 'Pendek', UKURAN: 'L', QTY: 1, HARGA: 85000, DIBAYAR: 50000, KETERANGAN: 'DP', AMBIL: 'TIDAK' }
+      ]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Template');
+      XLSX.writeFile(wb, 'Template_Data_Kaos_SMC_2026.xlsx');
+    }
+    function importExcel(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        let nextId = data.length ? Math.max(...data.map(x => x.id)) + 1 : 1;
+        rows.forEach(r => {
+          if (!r.NAMA) return;
+          const tipe = String(r.TIPE || 'Pendek').toLowerCase().includes('panjang') ? 'Panjang' : 'Pendek';
+          const qty = Number(r.QTY || 1);
+          const harga = Number(r.HARGA || (tipe === 'Panjang' ? HARGA_PANJANG : HARGA_PENDEK) * qty);
+          const dibayar = Number(r.DIBAYAR || 0);
+          data.push({
+            id: nextId++,
+            nama: String(r.NAMA).toUpperCase(),
+            divisi: String(r.DIVISI || 'DRASANDHI DEWASA').toUpperCase(),
+            sub: String(r.SUB || '').toUpperCase(),
+            tipe,
+            ukuran: String(r.UKURAN || 'L').toUpperCase(),
+            qty,
+            harga,
+            ket: String(r.KETERANGAN || ''),
+            ambil: String(r.AMBIL || '').toUpperCase() === 'YA',
+            payments: dibayar > 0 ? [{ tgl: new Date().toISOString().slice(0,10), nominal: dibayar, note: 'Impor Excel' }] : []
+          });
+        });
+        saveData(); renderDatabase(); renderPayList(); renderReport();
+        e.target.value = '';
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // ===== PEMBAYARAN =====
+    function renderPayList() {
+      const q = (document.getElementById('paySearch').value || '').toLowerCase();
+      const list = data.filter(d => (d.nama + ' ' + d.sub + ' ' + d.divisi).toLowerCase().includes(q));
+      document.getElementById('payList').innerHTML = list.map(d => {
+        const lunas = totalPaid(d) >= d.harga;
+        return `
+          <button onclick="selectPayMember(${d.id})" class="w-full text-left px-3 py-2.5 hover:bg-blue-50 flex justify-between items-center ${selectedPayId === d.id ? 'bg-blue-100 border-l-4 border-smcNavy' : ''}">
+            <div>
+              <div class="font-bold text-sm text-smcNavy">${d.nama}</div>
+              <div class="text-[11px] text-slate-500">${d.divisi} • ${d.tipe} ${d.ukuran}</div>
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${lunas ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-smcRed'}">${lunas ? 'LUNAS' : 'SISA'}</span>
+          </button>
+        `;
+      }).join('') || '<div class="p-4 text-xs text-slate-400 text-center">Kosong</div>';
+    }
+
+    function selectPayMember(id) {
+      selectedPayId = id;
+      renderPayList();
+      const d = data.find(x => x.id === id);
+      const paid = totalPaid(d);
+      const sisa = Math.max(0, d.harga - paid);
+      const lunas = sisa === 0;
+      const card = document.getElementById('payDetailCard');
+
+      card.innerHTML = `
+        <div class="flex flex-wrap justify-between items-start gap-2 border-b pb-3 mb-4">
+          <div>
+            <h3 class="text-xl font-extrabold text-smcNavy">${d.nama}</h3>
+            <p class="text-xs text-slate-500">${d.divisi} • ${d.sub || '-'} • Lengan ${d.tipe} Ukuran ${d.ukuran} (${d.qty} pcs)</p>
+          </div>
+          <div class="flex gap-2">
+            <span class="px-3 py-1 rounded-full text-xs font-bold ${lunas ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-smcRed'}">
+              ${lunas ? 'LUNAS' : 'BELUM LUNAS'}
+            </span>
+            <button onclick="printReceipt(${d.id})" class="px-3 py-1 bg-smcGold text-smcNavy font-bold text-xs rounded-lg hover:bg-yellow-500">
+              <i class="fa-solid fa-print mr-1"></i> Cetak Bukti PDF
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 mb-4 text-center">
+          <div class="bg-slate-50 p-3 rounded-lg border"><div class="text-[11px] text-slate-500">Total Harga</div><div class="font-bold text-base">${rp(d.harga)}</div></div>
+          <div class="bg-emerald-50 p-3 rounded-lg border border-emerald-200"><div class="text-[11px] text-emerald-700">Total Dibayar</div><div class="font-bold text-base text-emerald-700">${rp(paid)}</div></div>
+          <div class="bg-red-50 p-3 rounded-lg border border-red-200"><div class="text-[11px] text-smcRed">Sisa Tagihan</div><div class="font-bold text-base text-smcRed">${rp(sisa)}</div></div>
+        </div>
+
+        <form onsubmit="addPayment(event, ${d.id})" class="grid grid-cols-1 md:grid-cols-4 gap-2 mb-4 bg-slate-50 p-3 rounded-lg border">
+          <input type="number" id="payNominal" min="1" value="${sisa || ''}" placeholder="Nominal (Rp)" required class="px-3 py-2 border rounded-lg text-sm" />
+          <input type="text" id="payNote" placeholder="Ket (DP / Pelunasan)" class="px-3 py-2 border rounded-lg text-sm md:col-span-2" />
+          <button type="submit" class="bg-smcNavy text-white font-bold text-sm rounded-lg py-2 hover:bg-smcNavyDark">+ Simpan Bayar</button>
+        </form>
+
+        <h4 class="font-bold text-sm text-smcNavy mb-2">Riwayat Pembayaran</h4>
+        <div class="border rounded-lg overflow-hidden">
+          <table class="w-full text-xs">
+            <thead class="bg-slate-100"><tr><th class="p-2 text-left">Tanggal</th><th class="p-2 text-left">Keterangan</th><th class="p-2 text-right">Nominal</th><th class="p-2 text-center">Hapus</th></tr></thead>
+            <tbody class="divide-y">
+              ${(d.payments || []).map((p, i) => `
+                <tr>
+                  <td class="p-2">${p.tgl}</td>
+                  <td class="p-2">${p.note || '-'}</td>
+                  <td class="p-2 text-right font-semibold">${rp(p.nominal)}</td>
+                  <td class="p-2 text-center"><button onclick="delPayment(${d.id}, ${i})" class="text-smcRed hover:underline">Hapus</button></td>
+                </tr>
+              `).join('') || '<tr><td colspan="4" class="p-3 text-center text-slate-400">Belum ada pembayaran</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function addPayment(e, id) {
+      e.preventDefault();
+      const d = data.find(x => x.id === id);
+      const nominal = Number(document.getElementById('payNominal').value || 0);
+      const note = document.getElementById('payNote').value.trim() || 'Pembayaran';
+      d.payments = d.payments || [];
+      d.payments.push({ tgl: new Date().toISOString().slice(0,10), nominal, note });
+      saveData(); selectPayMember(id); renderDatabase(); renderReport();
+    }
+    function delPayment(id, idx) {
+      const d = data.find(x => x.id === id);
+      d.payments.splice(idx, 1);
+      saveData(); selectPayMember(id); renderDatabase(); renderReport();
+    }
+
+    function printReceipt(id) {
+      const d = data.find(x => x.id === id);
+      const paid = totalPaid(d);
+      const sisa = Math.max(0, d.harga - paid);
+      const lunas = sisa === 0;
+      const logoL = localStorage.getItem(LOGO_LEFT_KEY) || '9368.jpg';
+      const logoR = localStorage.getItem(LOGO_RIGHT_KEY) || '210145.jpg';
+
+      document.getElementById('printArea').innerHTML = `
+        <div class="p-8 max-w-2xl mx-auto border-2 border-slate-800 bg-white text-black font-sans">
+          <div class="flex items-center justify-between border-b-2 border-black pb-3 mb-4">
+            <img src="${logoL}" onerror="this.style.visibility='hidden'" class="w-16 h-16 object-contain" />
+            <div class="text-center flex-1">
+              <div class="font-extrabold text-base">STAIDHI MARCHING COMPETITION 2026</div>
+              <div class="text-xs font-bold">STAI DARUL HIKMAH • BURNEH, BANGKALAN</div>
+              <div class="text-[11px] mt-0.5 font-semibold">BUKTI PEMBAYARAN KAOS</div>
+            </div>
+            <img src="${logoR}" onerror="this.style.visibility='hidden'" class="w-16 h-16 object-contain" />
+          </div>
+          <table class="w-full text-sm mb-4">
+            <tr><td class="py-1 w-40">Nama Peserta</td><td>: <b>${d.nama}</b></td></tr>
+            <tr><td class="py-1">Divisi / Seksi</td><td>: ${d.divisi} / ${d.sub || '-'}</td></tr>
+            <tr><td class="py-1">Model & Ukuran</td><td>: Lengan ${d.tipe} - Ukuran ${d.ukuran} (${d.qty} pcs)</td></tr>
+            <tr><td class="py-1">Total Harga</td><td>: ${rp(d.harga)}</td></tr>
+            <tr><td class="py-1">Total Dibayar</td><td>: <b>${rp(paid)}</b></td></tr>
+            <tr><td class="py-1">Sisa Tagihan</td><td>: ${rp(sisa)}</td></tr>
+          </table>
+          <div class="flex justify-between items-center mt-6">
+            <div class="px-6 py-2 border-4 font-black text-xl tracking-widest ${lunas ? 'border-emerald-700 text-emerald-700' : 'border-red-700 text-red-700'}">
+              ${lunas ? 'LUNAS' : 'BELUM LUNAS'}
+            </div>
+            <div class="text-center text-xs">
+              <div>Bangkalan, ${new Date().toLocaleDateString('id-ID')}</div>
+              <div class="h-12"></div>
+              <div class="font-bold underline">Bendahara SMC 2026</div>
+            </div>
+          </div>
+        </div>
+      `;
+      printSection('printArea', true);
+    }
+
+    // ===== LAPORAN =====
+    function uploadLogo(e, side) {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        localStorage.setItem(side === 'left' ? LOGO_LEFT_KEY : LOGO_RIGHT_KEY, ev.target.result);
+        loadLogos();
+      };
+      r.readAsDataURL(f);
+    }
+    function loadLogos() {
+      const l = localStorage.getItem(LOGO_LEFT_KEY);
+      const r = localStorage.getItem(LOGO_RIGHT_KEY);
+      if (l) { const el = document.getElementById('logoLeftImg'); el.src = l; el.style.visibility = 'visible'; }
+      if (r) { const el = document.getElementById('logoRightImg'); el.src = r; el.style.visibility = 'visible'; }
+    }
+
+    function renderReport() {
+      const filterDiv = document.getElementById('reportFilterDivisi').value;
+      const list = filterDiv === 'ALL' ? data : data.filter(d => d.divisi === filterDiv);
+      document.getElementById('reportSubtitle').textContent = filterDiv === 'ALL' ? 'Semua Divisi (Dewasa, Junior & Santri Putra)' : `Divisi: ${filterDiv}`;
+      document.getElementById('reportDate').textContent = `Bangkalan, ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+
+      const sizes = ['S', 'M', 'L', 'XL'];
+      const divisis = filterDiv === 'ALL' ? ['DRASANDHI DEWASA', 'DRASANDHI JUNIOR', 'SMC SANTRI PUTRA'] : [filterDiv];
+
+      const buildTable = (tipe) => {
+        let rowsHtml = '';
+        const grand = { S: 0, M: 0, L: 0, XL: 0, total: 0 };
+        divisis.forEach(div => {
+          const cnt = { S: 0, M: 0, L: 0, XL: 0, total: 0 };
+          list.filter(d => d.divisi === div && d.tipe === tipe).forEach(d => {
+            if (sizes.includes(d.ukuran)) cnt[d.ukuran] += Number(d.qty || 1);
+            cnt.total += Number(d.qty || 1);
+          });
+          sizes.forEach(s => grand[s] += cnt[s]);
+          grand.total += cnt.total;
+          rowsHtml += `
+            <tr>
+              <td class="border px-3 py-1.5 font-semibold">${div}</td>
+              <td class="border px-3 py-1.5 text-center">${cnt.S}</td>
+              <td class="border px-3 py-1.5 text-center">${cnt.M}</td>
+              <td class="border px-3 py-1.5 text-center">${cnt.L}</td>
+              <td class="border px-3 py-1.5 text-center">${cnt.XL}</td>
+              <td class="border px-3 py-1.5 text-center font-bold bg-slate-50">${cnt.total}</td>
+            </tr>`;
+        });
+        return `
+          <div>
+            <h5 class="font-bold text-sm text-smcNavy mb-1.5">Rekap Ukuran Kaos — Model Lengan ${tipe}</h5>
+            <table class="w-full text-xs border-collapse border border-slate-400">
+              <thead class="bg-smcNavy text-white">
+                <tr>
+                  <th class="border border-slate-400 px-3 py-2 text-left">Divisi</th>
+                  <th class="border border-slate-400 px-3 py-2">S</th>
+                  <th class="border border-slate-400 px-3 py-2">M</th>
+                  <th class="border border-slate-400 px-3 py-2">L</th>
+                  <th class="border border-slate-400 px-3 py-2">XL</th>
+                  <th class="border border-slate-400 px-3 py-2">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+                <tr class="font-bold bg-amber-50">
+                  <td class="border px-3 py-1.5">TOTAL LENGAN ${tipe.toUpperCase()}</td>
+                  <td class="border px-3 py-1.5 text-center">${grand.S}</td>
+                  <td class="border px-3 py-1.5 text-center">${grand.M}</td>
+                  <td class="border px-3 py-1.5 text-center">${grand.L}</td>
+                  <td class="border px-3 py-1.5 text-center">${grand.XL}</td>
+                  <td class="border px-3 py-1.5 text-center text-smcNavy">${grand.total} pcs</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>`;
+      };
+
+      document.getElementById('reportTables').innerHTML = buildTable('Pendek') + buildTable('Panjang');
+
+      const totalTagihan = list.reduce((s, d) => s + Number(d.harga || 0), 0);
+      const totalMasuk = list.reduce((s, d) => s + totalPaid(d), 0);
+      const totalSisa = Math.max(0, totalTagihan - totalMasuk);
+      const totalPcs = list.reduce((s, d) => s + Number(d.qty || 1), 0);
+
+      document.getElementById('reportFinance').innerHTML = `
+        <div class="border rounded-lg p-3 bg-slate-50"><div class="text-[11px] text-slate-500">Total Kaos / Tagihan</div><div class="font-bold text-sm text-smcNavy">${totalPcs} pcs / ${rp(totalTagihan)}</div></div>
+        <div class="border rounded-lg p-3 bg-emerald-50 border-emerald-200"><div class="text-[11px] text-emerald-700">Total Uang Masuk</div><div class="font-bold text-sm text-emerald-700">${rp(totalMasuk)}</div></div>
+        <div class="border rounded-lg p-3 bg-red-50 border-red-200"><div class="text-[11px] text-smcRed">Total Kekurangan</div><div class="font-bold text-sm text-smcRed">${rp(totalSisa)}</div></div>
+      `;
+    }
+
+    function printSection(id, alreadyInPrintArea = false) {
+      const pa = document.getElementById('printArea');
+      if (!alreadyInPrintArea) {
+        pa.innerHTML = document.getElementById(id).outerHTML;
+      }
+      pa.classList.remove('hidden');
+      window.print();
+      pa.classList.add('hidden');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'backup_data_kaos_smc_2026.json';
+      a.click();
+    }
+  </script>
+</body>
+</html>
